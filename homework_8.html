@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probability & Statistical Inference | Interactive Study Guide</title>
+<style>
+:root{--bg:#090909;--panel:#141414;--panel2:#1b1b1b;--gold:#d8aa32;--gold2:#f0ca62;--text:#f2f0e9;--muted:#b7b2a5;--line:#34302a;--green:#9bc99b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 Inter,system-ui,Segoe UI,Arial,sans-serif}
+header{min-height:auto;display:flex;align-items:center;padding: 35px 8vw 25px;background:radial-gradient(ellipse at 80% 20%,#3b2b0b 0,transparent 42%),linear-gradient(135deg,#090909,#111)}
+nav{position:sticky;top:0;z-index:10;background:#0b0b0bed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;gap:8px;overflow-x:auto;padding:12px 5vw}
+nav a{white-space:nowrap;color:var(--muted);text-decoration:none;padding:7px 12px;border-radius:7px;font-size:.9rem}nav a:hover{background:#29210e;color:var(--gold2)}
+.hero{max-width:950px}.eyebrow{color:var(--gold2);text-transform:uppercase;letter-spacing:3px;font-size:.78rem;font-weight:700}
+h1{font-size:clamp(2.5rem,7vw,5.6rem);line-height:1.04;margin:18px 0;color:var(--gold2);letter-spacing:-2px}h2{font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.2;color:var(--gold2);margin:0 0 16px}h3{color:var(--gold2);margin:0 0 8px}p{color:#d4d0c6}.lead{font-size:1.2rem;max-width:720px;color:#d0c8b7}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+button,.btn{background:var(--gold);color:#17130a;border:0;border-radius:8px;padding:11px 18px;font-weight:750;cursor:pointer;text-decoration:none;transition:.2s}button:hover,.btn:hover{background:var(--gold2);transform:translateY(-1px)}button.secondary{background:transparent;color:var(--gold2);border:1px solid var(--gold)}
+main{max-width:1120px;margin:auto;padding:45px 24px 90px}.section{padding:55px 0;border-bottom:1px solid var(--line);scroll-margin-top:70px}.section-intro{max-width:820px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:24px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:21px}.card p:last-child{margin-bottom:0}
+.formula{background:#0d0d0d;border:1px solid #55431a;border-left:4px solid var(--gold);border-radius:9px;padding:16px 18px;margin:16px 0;color:#ffe5a0;font-family:Cambria,Georgia,serif;font-size:1.16rem;overflow-x:auto}
+.tag{display:inline-block;color:var(--gold2);border:1px solid #6b5420;border-radius:30px;padding:2px 9px;font-size:.75rem;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;margin:22px 0;background:var(--panel);border-radius:10px;overflow:hidden}th,td{text-align:left;padding:13px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--gold2);background:#201a0d}td{color:#d8d4ca}
+.callout{padding:18px 20px;background:#1c180e;border:1px solid #5b481e;border-radius:10px;margin:18px 0}.callout strong{color:var(--gold2)}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:15px 0}.controls label{color:var(--muted)}input[type=range]{accent-color:var(--gold);width:180px}
+.result{font-size:1.05rem;color:var(--gold2);font-weight:700}.bar-wrap{height:14px;background:#302d27;border-radius:20px;overflow:hidden;margin:8px 0}.bar{height:100%;background:var(--gold);width:0;transition:width .25s}
+details{background:var(--panel);border:1px solid var(--line);padding:14px 18px;border-radius:9px;margin:10px 0}summary{cursor:pointer;color:var(--gold2);font-weight:700}
+.quiz-q{margin:20px 0}.quiz-q label{display:block;color:#ddd;margin:7px 0;cursor:pointer}.feedback{color:var(--green);font-weight:700;min-height:28px}
+footer{text-align:center;padding:35px;color:#827d72;border-top:1px solid var(--line);font-size:.9rem}
+@media(max-width:650px){header{min-height:75vh;padding:12vw 7vw}main{padding:25px 17px 60px}th,td{padding:9px;font-size:.9rem}.section{padding:40px 0}}
+</style>
+</head>
+<body>
+<header>
+ <div class="hero">
+  <div class="eyebrow">Probability theory · Statistics · Interactive notes</div>
+  <h1>From Randomness<br>to Inference.</h1>
+  <p class="lead">A visual study guide to modes of convergence, the Law of Large Numbers, the Central Limit Theorem, conditional probability and Bayesian reasoning.</p>
+ </div>
+</header>
+<nav>
+ <a href="#convergence">Convergence</a><a href="#comparison">Compare modes</a><a href="#sqrt">Why √n?</a><a href="#conditional">Conditional probability</a><a href="#bayes">Bayes' theorem</a><a href="#examples">Examples</a>
+</nav>
+<main>
+<section class="section" id="convergence">
+ <span class="tag">Part 01</span><h2>Modes of convergence in probability theory</h2>
+ <p class="section-intro">A sequence of random variables can approach a limiting random variable in different senses. Each mode describes a different strength or type of closeness. Let Xₙ be a sequence and X its proposed limit.</p>
+ <div class="grid">
+  <article class="card"><h3>Convergence in probability</h3><div class="formula">Xₙ →ᵖ X<br>For every ε &gt; 0: P(|Xₙ − X| &gt; ε) → 0</div><p>The probability of being farther than any fixed tolerance ε from X becomes negligible. Large errors become increasingly unlikely, though they need not disappear on every individual sample path.</p><p><strong>Intuition:</strong> with high probability, Xₙ is close to X for large n.</p></article>
+  <article class="card"><h3>Almost sure convergence</h3><div class="formula">Xₙ →ᵃ·ˢ· X<br>P(lim Xₙ = X) = 1</div><p>Except on an event of probability zero, each realised sequence eventually converges to X. This is a path-by-path statement, not merely a statement about the chance of a large error at one n.</p><p><strong>Intuition:</strong> nearly every infinite sample path settles at X.</p></article>
+  <article class="card"><h3>Mean-square / L² convergence</h3><div class="formula">E[(Xₙ − X)²] → 0</div><p>The expected squared error tends to zero. This controls average squared deviations and strongly penalises occasional large errors.</p><p><strong>Intuition:</strong> the typical squared error, averaged over outcomes, vanishes.</p></article>
+  <article class="card"><h3>Convergence in distribution</h3><div class="formula">Xₙ →ᵈ X<br>Fₙ(x) → F(x) at continuity points of F</div><p>The distribution functions converge at every continuity point of the limiting distribution. The variables need not be close on the same probability space or on each sample path.</p><p><strong>Intuition:</strong> the overall probability distributions approach one another.</p></article>
+ </div>
+ <div class="callout"><strong>Useful implication chain:</strong> Almost sure convergence implies convergence in probability, which implies convergence in distribution. L² convergence also implies convergence in probability. The reverse implications do not generally hold.</div>
+</section>
+<section class="section" id="comparison">
+ <span class="tag">At a glance</span><h2>How do the modes differ?</h2>
+ <table><thead><tr><th>Mode</th><th>What becomes small / converges?</th><th>Typical role</th><th>Important caveat</th></tr></thead><tbody>
+ <tr><td>In probability</td><td>Probability of an error larger than ε</td><td>Weak LLN; consistency of estimators</td><td>Does not guarantee pathwise convergence</td></tr>
+ <tr><td>Almost surely</td><td>Sample paths converge, with probability 1</td><td>Strong LLN; long-run sample averages</td><td>Stronger than convergence in probability</td></tr>
+ <tr><td>In L²</td><td>Expected squared error</td><td>Estimation under squared-error loss; orthogonal projections</td><td>Requires finite second moments in the usual setup</td></tr>
+ <tr><td>In distribution</td><td>Distribution functions converge</td><td>Central Limit Theorem; asymptotic sampling distributions</td><td>Does not imply the realised values are close</td></tr>
+ </tbody></table>
+ <h3>Where do LLN and CLT fit?</h3>
+ <div class="grid">
+  <div class="card"><h3>Law of Large Numbers (LLN)</h3><p>For i.i.d. observations with finite mean μ, the sample average approaches μ.</p><div class="formula">X̄ₙ = (X₁ + ··· + Xₙ)/n</div><p>The weak LLN gives convergence in probability. Under standard conditions, the strong LLN gives almost sure convergence.</p></div>
+  <div class="card"><h3>Central Limit Theorem (CLT)</h3><p>For i.i.d. observations with mean μ and finite variance σ², the standardised sample mean approaches a standard normal distribution.</p><div class="formula">√n (X̄ₙ − μ)/σ →ᵈ N(0,1)</div><p>The CLT is fundamentally a convergence-in-distribution result. It describes the approximate shape of sampling fluctuations.</p></div>
+ </div>
+ <p>Other important examples: the continuous mapping theorem transfers convergence through continuous functions; Slutsky's theorem combines convergent estimators and limiting distributions; the delta method approximates the distribution of smooth functions of estimators.</p>
+</section>
+<section class="section" id="sqrt">
+ <span class="tag">Scaling and variability</span><h2>Why does √n appear so often?</h2>
+ <p>Assume X₁,…,Xₙ are independent and identically distributed, with mean μ and finite variance σ². Independence makes the covariance terms vanish when we calculate the variance of a sum.</p>
+ <div class="formula">Var(X₁ + ··· + Xₙ) = nσ²<br>Var(X̄ₙ) = Var((X₁ + ··· + Xₙ)/n) = σ²/n</div>
+ <p>Variance measures squared spread. Therefore the standard deviation—the square root of variance—of the sample mean is σ/√n. Multiplying the estimation error by √n puts its natural random fluctuation on a stable, non-zero scale.</p>
+ <div class="callout"><strong>Key distinction:</strong> the LLN says X̄ₙ − μ tends to zero. The CLT says that its typical size is about σ/√n and that, after multiplying by √n/σ, its distribution is approximately standard normal.</div>
+ <h3>Interactive standard error explorer</h3>
+ <div class="card">
+  <p>Change the sample size to see how the standard error of the sample mean changes. Assume population standard deviation σ = 12.</p>
+  <div class="controls"><label for="nRange">Sample size n: <strong id="nVal">25</strong></label><input id="nRange" type="range" min="1" max="400" value="25"></div>
+  <div class="result" id="seResult">Standard error = 2.40</div><div class="bar-wrap"><div class="bar" id="seBar"></div></div>
+  <p id="seExplanation">At n = 25, the standard error is 12 / √25 = 2.40.</p>
+ </div>
+ <p><strong>Why independence matters:</strong> in general, Var(ΣXᵢ) includes covariance terms. If observations are positively correlated, those terms can increase the variance, so the simple σ/√n rate may no longer apply. Dependence does not always destroy a CLT, but it changes the assumptions and often the variance formula.</p>
+ <p><strong>In statistical inference:</strong> √n scaling appears in standard errors, confidence intervals, hypothesis tests and asymptotic distributions of many estimators. It is the usual rate at which estimation uncertainty shrinks for regular problems with independent observations and finite variance.
+
+Increasing n by a factor of four halves the standard error under the usual independent, equal-variance model. To halve standard error, one generally needs about four times as many observations—not twice as many.
+</p>
+</section>
+<section class="section" id="conditional">
+ <span class="tag">Part 02</span><h2>Conditional probability</h2>
+ <p>Conditional probability measures the chance of event A when we know that event B has occurred. The condition changes the reference set: we focus only on outcomes in B.</p>
+ <div class="formula">P(A | B) = P(A ∩ B) / P(B), provided P(B) &gt; 0</div>
+ <div class="grid">
+  <div class="card"><h3>Example: a medical test</h3><p>Suppose 1% of a population has a condition. A test is positive for 90% of people with the condition and is positive for 5% of people without it.</p><p>These are conditional probabilities: P(positive | condition) = 0.90 and P(positive | no condition) = 0.05.</p></div>
+  <div class="card"><h3>Why conditioning matters</h3><p>Knowing a test result, a survey response or a past observation changes the information available. Statistical models use conditional probabilities to describe data given unknown parameters or observed covariates.</p></div>
+ </div>
+</section>
+<section class="section" id="bayes">
+ <span class="tag">Bayesian inference</span><h2>Bayes' theorem: learning from evidence</h2>
+ <p>Bayesian inference updates uncertainty about a hypothesis or parameter after observing data. It combines three ingredients:</p>
+ <div class="grid">
+  <div class="card"><h3>1 · Prior</h3><p>P(H): probability assigned to hypothesis H before the new evidence is observed. It represents previous information or assumptions.</p></div>
+  <div class="card"><h3>2 · Likelihood</h3><p>P(E | H): probability of observing evidence E if H were true. It measures how compatible the evidence is with the hypothesis.</p></div>
+  <div class="card"><h3>3 · Posterior</h3><p>P(H | E): updated probability of H after taking the evidence into account.</p></div>
+ </div>
+ <div class="formula">Posterior = (Likelihood × Prior) / Evidence<br>P(H | E) = P(E | H)P(H) / P(E)</div>
+ <p>The evidence P(E) is a normalising term: it ensures the posterior probabilities across all competing hypotheses add up to 1. For a finite set of hypotheses, P(E) = Σᵢ P(E | Hᵢ)P(Hᵢ).</p>
+ <h3>Interactive Bayes calculator: medical-test example</h3>
+ <div class="card">
+  <p>Adjust the prevalence, sensitivity and false-positive rate. The calculator shows the probability of having the condition after a positive result.</p>
+  <div class="controls"><label for="prior">Prevalence (prior): <b id="priorV">1%</b></label><input id="prior" type="range" min="1" max="50" value="1"></div>
+  <div class="controls"><label for="sens">Sensitivity P(+ | condition): <b id="sensV">90%</b></label><input id="sens" type="range" min="50" max="100" value="90"></div>
+  <div class="controls"><label for="false">False-positive rate P(+ | no condition): <b id="falseV">5%</b></label><input id="false" type="range" min="1" max="50" value="5"></div>
+  <div class="formula" id="bayesFormula">P(condition | +) = (0.90 × 0.01) / [(0.90 × 0.01) + (0.05 × 0.99)]</div>
+  <div class="result" id="posterior">Posterior probability: 15.4%</div>
+  <div class="bar-wrap"><div class="bar" id="postBar"></div></div>
+  <p id="bayesText">Even with a fairly accurate test, a rare condition can mean that many positive results are false positives.</p>
+ </div>
+</section>
+<section class="section" id="examples">
+ <span class="tag">Applications and judgement</span><h2>Examples, advantages and limitations</h2>
+ <details open><summary>Example A · Defective products from a factory</summary><p>Suppose 2% of products are defective. A scanner flags 95% of defective products, but also flags 4% of good products. If a product is flagged, Bayes' theorem combines the 2% prior defect rate with the scanner's likelihoods to estimate the chance that this particular product is defective. A positive flag is not proof: the base rate matters.</p></details>
+ <details><summary>Example B · Spam filtering</summary><p>A Bayesian spam filter starts with prior frequencies of spam and legitimate messages. Words or features in a message contribute likelihood information. The posterior probability helps classify the message. This is useful because evidence can be updated as patterns change, but results depend on model assumptions, training data and how dependencies between words are handled.</p></details>
+ <details><summary>Example C · Estimating a coin's bias</summary><p>Let θ be the probability of heads. A Beta prior, Beta(α, β), is a convenient prior for θ. After observing h heads and t tails, the posterior is Beta(α + h, β + t). The prior acts like a controlled amount of previous information. A strong prior can stabilise estimates with little data, but a poorly chosen prior can pull conclusions away from the truth.</p></details>
+ <div class="grid">
+  <div class="card"><h3>Advantages</h3><ul><li>Combines previous knowledge and observed data transparently.</li><li>Produces direct probabilities for hypotheses or parameter ranges.</li><li>Can update sequentially as new evidence arrives.</li><li>Works naturally with hierarchical and complex models.</li></ul></div>
+  <div class="card"><h3>Limitations</h3><ul><li>Results can depend on prior choices, especially with limited data.</li><li>Likelihoods rely on a statistical model that may be misspecified.</li><li>Computing posteriors can be difficult for complex models.</li><li>Posterior probability is conditional on the model and prior; it is not an assumption-free fact.</li></ul></div>
+ </div>
+ <div class="callout"><strong>Frequentist and Bayesian perspectives:</strong> frequentist methods typically assess procedures by their long-run behaviour under repeated sampling; Bayesian methods represent uncertainty about parameters with probability distributions and update those distributions using data. Both approaches are useful, and each depends on assumptions.</div>
+</section>
+
+</main>
+
+<script>
+const nRange=document.getElementById('nRange');
+function updateSE(){const n=+nRange.value,se=12/Math.sqrt(n);document.getElementById('nVal').textContent=n;document.getElementById('seResult').textContent='Standard error = '+se.toFixed(2);document.getElementById('seExplanation').textContent=`At n = ${n}, the standard error is 12 / √${n} = ${se.toFixed(2)}.`;document.getElementById('seBar').style.width=(se/12*100)+'%'}
+nRange.addEventListener('input',updateSE);updateSE();
+const ids=['prior','sens','false'];
+function updateBayes(){const p=+prior.value/100,s=+sens.value/100,f=+false.value/100;const post=s*p/(s*p+f*(1-p));priorV.textContent=prior.value+'%';sensV.textContent=sens.value+'%';falseV.textContent=false.value+'%';bayesFormula.textContent=`P(condition | +) = (${s.toFixed(2)} × ${p.toFixed(2)}) / [(${s.toFixed(2)} × ${p.toFixed(2)}) + (${f.toFixed(2)} × ${(1-p).toFixed(2)})]`;posterior.textContent='Posterior probability: '+(post*100).toFixed(1)+'%';postBar.style.width=(post*100)+'%';bayesText.textContent=post<.5?'A positive result still does not make the condition more likely than not. The low prior prevalence and false positives matter.':'Given these settings, a positive result makes the condition more likely than not. This conclusion still depends on the test characteristics and prior.'}
+ids.forEach(id=>document.getElementById(id).addEventListener('input',updateBayes));updateBayes();
+document.getElementById('checkQuiz').addEventListener('click',()=>{const answers={q1:'b',q2:'a',q3:'b'};let score=0;for(const [q,a] of Object.entries(answers)){if(document.querySelector(`input[name="${q}"]:checked`)?.value===a)score++}document.getElementById('quizFeedback').textContent=`You got ${score} out of 3 correct.`+(score===3?' Excellent work!':' Review the sections above and try again.')});
+</script>
+</body>
+</html>
