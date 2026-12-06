@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homework – Poisson process &amp; parabolic regression</title>
+<style>
+  body {
+    margin: 0;
+    background: #0b0b0b;
+    color: #d8d4cc;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  .hero {
+    padding: 22px 78px 70px;
+    background:
+      radial-gradient(ellipse at 80% 0%, rgba(201,150,20,0.28), transparent 55%),
+      #0b0b0b;
+  }
+  .kicker {
+    color: #f0c95c;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    margin: 0;
+  }
+  .hero h1 {
+    color: #f0c95c;
+    font-size: clamp(40px, 7vw, 115px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 45px 0 35px;
+  }
+  .hero p.lead { font-size: 26px; max-width: 1000px; color: #ddd; margin: 0; }
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; gap: 48px;
+    padding: 0 38px;
+    background: #0e0e0e;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  nav a { color: #ccc; text-decoration: none; font-size: 20px; padding: 26px 0; }
+  nav a:hover { color: #f0c95c; }
+  main { max-width: 950px; margin: 0 auto; padding: 30px 20px 80px; }
+  h2, h3 { color: #f0c95c; font-weight: 700; scroll-margin-top: 90px; }
+  h2 { font-size: 38px; margin-top: 60px; border-bottom: 1px solid #2a2a2a; padding-bottom: 8px; }
+  h3 { font-size: 22px; margin-top: 32px; }
+  a { color: #f0c95c; }
+  button {
+    background: #f0c95c; color: #000; border: none;
+    padding: 9px 18px; font-size: 15px; font-weight: 600; font-family: inherit;
+    border-radius: 6px; cursor: pointer; margin: 4px 6px 4px 0;
+  }
+  button:hover { background: #ffd970; }
+  input, textarea {
+    background: #141414; color: #eee; border: 1px solid #333; border-radius: 4px;
+    padding: 5px 8px; font-family: Consolas, monospace; font-size: 14px;
+  }
+  input { width: 70px; }
+  label { margin-right: 14px; white-space: nowrap; }
+  canvas { background: #0e0e0e; border: 1px solid #2a2a2a; border-radius: 6px; display: block; margin: 12px 0; max-width: 100%; }
+  table { border-collapse: collapse; margin: 12px 0; }
+  td, th { border: 1px solid #2f2f2f; padding: 5px 12px; text-align: right; }
+  th { color: #f0c95c; font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; }
+  .box { border-left: 3px solid #f0c95c; padding: 6px 18px; margin: 16px 0; background: #121212; border-radius: 0 6px 6px 0; }
+  .math { font-family: "Cambria Math", Cambria, Georgia, serif; font-style: italic; }
+  .eq { display: block; text-align: center; margin: 10px 0; font-family: "Cambria Math", Cambria, Georgia, serif; }
+  .small { font-size: 14px; color: #999; }
+  .legend span { margin-right: 18px; font-size: 14px; }
+  .controls { margin: 12px 0; }
+  @media (max-width: 700px) { .hero { padding: 18px 22px 40px; } nav { gap: 22px; padding: 0 18px; } nav a { font-size: 16px; padding: 16px 0; } .hero p.lead { font-size: 19px; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <p class="kicker"> Statistics · Homework</p>
+  <h1>Poisson Processes<br>&amp; Parabolic Regression.</h1>
+  <p class="lead">Simulating arrivals and interarrival times, and fitting a parabola
+  to discuss R² and Pearson's correlation.</p>
+</header>
+
+<nav>
+  <a href="#ex1">Poisson process</a>
+  <a href="#proofs">Proofs</a>
+  <a href="#ex2">Parabolic regression</a>
+  <a href="#r2">Discussion of R²</a>
+</nav>
+
+<main>
+
+<!-- ============================ EXERCISE 1 ============================ -->
+<h2 id="ex1">Exercise 1 – Poisson process with rate λ</h2>
+
+<p>We want to simulate a Poisson process <span class="math">N(t)</span> with rate λ, look at the
+empirical distributions of the <b>interarrival times</b> <span class="math">T<sub>1</sub>, T<sub>2</sub>, …</span>
+and of the <b>arrival times</b> <span class="math">S<sub>n</sub> = T<sub>1</sub> + … + T<sub>n</sub></span>,
+and compare them with the theory.</p>
+
+<h3>How the simulation works</h3>
+<p>If <span class="math">U</span> is uniform on (0,1), then <span class="math">−ln(U)/λ</span> is exponential with rate λ
+(inverse transform: <span class="math">P(−ln U/λ &gt; t) = P(U &lt; e<sup>−λt</sup>) = e<sup>−λt</sup></span>).
+So one path of the process is built by drawing independent exponential gaps and adding them up.
+We repeat this for many independent paths and record:</p>
+<ul>
+  <li>the first <span class="math">k</span> interarrival times of every path (all pooled together),</li>
+  <li>the <span class="math">k</span>-th arrival time <span class="math">S<sub>k</sub></span> of every path,</li>
+  <li>the number of arrivals <span class="math">N(T)</span> in the window [0, T].</li>
+</ul>
+
+<div class="controls">
+  <label>λ = <input id="lam" type="number" value="2" step="0.1" min="0.1"></label>
+  <label>T = <input id="horizon" type="number" value="5" step="1" min="1"></label>
+  <label>k = <input id="kArr" type="number" value="4" step="1" min="1"></label>
+  <label>paths = <input id="runs" type="number" value="5000" step="500" min="100"></label>
+  <br>
+  <button id="btnSim">Run simulation</button>
+</div>
+
+<h3>One sample path</h3>
+<canvas id="cPath" width="860" height="200"></canvas>
+
+<h3>Interarrival times vs Exponential(λ)</h3>
+<canvas id="cInter" width="860" height="260"></canvas>
+<div class="legend"><span style="color:#b8860b">■ histogram (simulated)</span><span style="color:#5fd4ff">— theoretical density λe<sup>−λt</sup></span></div>
+
+<h3>k-th arrival time S<sub>k</sub> vs Gamma(k, λ)</h3>
+<canvas id="cArr" width="860" height="260"></canvas>
+<div class="legend"><span style="color:#b8860b">■ histogram (simulated)</span><span style="color:#5fd4ff">— theoretical Erlang density</span></div>
+
+<h3>Number of arrivals N(T) vs Poisson(λT)</h3>
+<canvas id="cCount" width="860" height="240"></canvas>
+<div class="legend"><span style="color:#b8860b">■ relative frequency</span><span style="color:#5fd4ff">● Poisson probability</span></div>
+
+<h3>Numbers</h3>
+<div id="ex1Table"></div>
+<p class="small">D is the Kolmogorov–Smirnov distance sup |F<sub>emp</sub> − F<sub>theory</sub>|. For a sample of size m the
+5% critical value is about 1.36/√m, so if D is below that the fit is fine.</p>
+
+<h3 id="proofs">Theoretical results and proofs</h3>
+
+<p><b>Definition.</b> <span class="math">N(t)</span>, t ≥ 0, is a Poisson process with rate λ if
+(i) <span class="math">N(0)=0</span>, (ii) it has independent increments, and (iii) for every s, t ≥ 0
+<span class="eq">P(N(s+t) − N(s) = j) = e<sup>−λt</sup>(λt)<sup>j</sup> / j! ,&nbsp;&nbsp; j = 0, 1, 2, …</span></p>
+
+<div class="box">
+<p><b>Claim 1.</b> The interarrival times <span class="math">T<sub>1</sub>, T<sub>2</sub>, …</span> are independent and each is Exponential(λ):
+<span class="math">P(T<sub>i</sub> &gt; t) = e<sup>−λt</sup></span>, density <span class="math">λe<sup>−λt</sup></span>,
+mean 1/λ, variance 1/λ².</p>
+
+<p><i>Proof.</i> For the first one, the event {T<sub>1</sub> &gt; t} means "no arrival in [0,t]", so
+<span class="eq">P(T<sub>1</sub> &gt; t) = P(N(t) = 0) = e<sup>−λt</sup>.</span>
+For the second one, condition on T<sub>1</sub> = s. Then {T<sub>2</sub> &gt; t} means no arrival in (s, s+t].
+That interval does not overlap [0, s], so by independent increments the conditioning does not matter, and by
+stationarity
+<span class="eq">P(T<sub>2</sub> &gt; t | T<sub>1</sub> = s) = P(N(s+t) − N(s) = 0) = e<sup>−λt</sup>.</span>
+This does not depend on s, so T<sub>2</sub> is independent of T<sub>1</sub> and is Exp(λ).
+Repeating the same argument conditioning on T<sub>1</sub>, …, T<sub>n−1</sub> gives the result for every n. ∎</p>
+
+<p>Moments: <span class="math">E[T] = ∫<sub>0</sub><sup>∞</sup> P(T&gt;t) dt = ∫ e<sup>−λt</sup>dt = 1/λ</span>, and
+<span class="math">E[T²] = ∫ 2t e<sup>−λt</sup>dt = 2/λ²</span>, so Var T = 2/λ² − 1/λ² = 1/λ².</p>
+</div>
+
+<div class="box">
+<p><b>Claim 2.</b> The n-th arrival time <span class="math">S<sub>n</sub> = T<sub>1</sub>+…+T<sub>n</sub></span> has the Gamma(n, λ) (Erlang) density
+<span class="eq">f<sub>S<sub>n</sub></sub>(t) = λ e<sup>−λt</sup> (λt)<sup>n−1</sup> / (n−1)! ,&nbsp;&nbsp; t &gt; 0,</span>
+with E[S<sub>n</sub>] = n/λ and Var S<sub>n</sub> = n/λ².</p>
+
+<p><i>Proof.</i> The n-th arrival happens before time t exactly when at least n arrivals happened in [0,t]:
+{S<sub>n</sub> ≤ t} = {N(t) ≥ n}. So
+<span class="eq">F<sub>S<sub>n</sub></sub>(t) = P(N(t) ≥ n) = 1 − Σ<sub>j=0</sub><sup>n−1</sup> e<sup>−λt</sup>(λt)<sup>j</sup>/j! .</span>
+Differentiate term by term:
+<span class="eq">d/dt [e<sup>−λt</sup>(λt)<sup>j</sup>/j!] = −λe<sup>−λt</sup>(λt)<sup>j</sup>/j! + λe<sup>−λt</sup>(λt)<sup>j−1</sup>/(j−1)!</span>
+(the second term is absent for j = 0). Summing over j = 0,…,n−1 the sum telescopes and only
+<span class="math">−λe<sup>−λt</sup>(λt)<sup>n−1</sup>/(n−1)!</span> survives. With the minus sign in front of the sum we get the density above. ∎</p>
+
+<p>Mean and variance follow directly from Claim 1, since S<sub>n</sub> is a sum of n independent Exp(λ):
+E[S<sub>n</sub>] = n·(1/λ), Var S<sub>n</sub> = n·(1/λ²).
+(Alternative proof: the moment generating function of Exp(λ) is λ/(λ−s), so that of S<sub>n</sub> is (λ/(λ−s))<sup>n</sup>, which is the Gamma(n,λ) MGF.)</p>
+</div>
+
+<div class="box">
+<p><b>Remark (also checked above).</b> N(T) ~ Poisson(λT), so E[N(T)] = Var N(T) = λT. This is just the definition, but
+it is a good check that the "add up exponential gaps" construction really produces a Poisson process. One can also
+show that given N(T) = n, the arrival times are distributed like the sorted values of n independent Uniform(0,T)
+variables — which is why the arrivals in the sample path look "scattered at random" over the window.</p>
+</div>
+
+<p><b>Comparison.</b> In the plots the histograms follow the theoretical curves closely, the sample means and
+variances are within a few percent of 1/λ, 1/λ², k/λ, k/λ², and the KS distances are below the 5% critical value
+(they shrink like 1/√m when the number of paths grows). The interarrival histogram is highest at 0 and decays
+exponentially (memoryless), while S<sub>k</sub> has a hump around (k−1)/λ which becomes more symmetric as k grows,
+as the central limit theorem predicts for a sum of k i.i.d. variables.</p>
+
+
+<!-- ============================ EXERCISE 2 ============================ -->
+<h2 id="ex2">Exercise 2 – Regression with a parabola</h2>
+
+<p>Instead of fitting <span class="math">y = a + bx</span> we fit
+<span class="math">y = a + bx + cx²</span> by least squares, i.e. we minimise
+<span class="eq">SS<sub>res</sub>(a,b,c) = Σ<sub>i</sub> (y<sub>i</sub> − a − bx<sub>i</sub> − cx<sub>i</sub>²)² .</span>
+Setting the partial derivatives to zero gives the normal equations</p>
+<span class="eq">
+a·n + b·Σx + c·Σx² = Σy<br>
+a·Σx + b·Σx² + c·Σx³ = Σxy<br>
+a·Σx² + b·Σx³ + c·Σx⁴ = Σx²y
+</span>
+<p>which is a 3×3 linear system (solved below by Gaussian elimination). The data can be generated from
+<span class="math">y = α + βx + γx² + noise</span> or typed in by hand (one "x, y" pair per line).</p>
+
+<div class="controls">
+  <label>α = <input id="ga" type="number" value="1" step="0.5"></label>
+  <label>β = <input id="gb" type="number" value="2" step="0.5"></label>
+  <label>γ = <input id="gc" type="number" value="0.8" step="0.1"></label>
+  <label>σ (noise) = <input id="gs" type="number" value="2" step="0.5" min="0"></label>
+  <br>
+  <label>x from <input id="gx0" type="number" value="-3" step="1"></label>
+  <label>to <input id="gx1" type="number" value="5" step="1"></label>
+  <label>n = <input id="gn" type="number" value="40" step="5" min="4"></label>
+  <br>
+  <button id="btnGen">Generate data</button>
+  <button id="preLin">Preset: truly linear</button>
+  <button id="preU">Preset: symmetric U</button>
+  <button id="preSym">Preset: linear, x symmetric</button>
+</div>
+
+<textarea id="data" rows="7" cols="34"></textarea>
+<br>
+<button id="btnFit">Fit line and parabola</button>
+
+<canvas id="cReg" width="860" height="360"></canvas>
+<div class="legend"><span style="color:#ddd">● data</span><span style="color:#5fd4ff">— straight line</span><span style="color:#e8b923">— parabola</span></div>
+
+<div id="ex2Table"></div>
+
+<h3 id="r2">Discussion of R²</h3>
+
+<p>For any least-squares fit with an intercept we define
+<span class="eq">SS<sub>tot</sub> = Σ(y<sub>i</sub> − ȳ)²,&nbsp;&nbsp; SS<sub>reg</sub> = Σ(ŷ<sub>i</sub> − ȳ)²,&nbsp;&nbsp; SS<sub>res</sub> = Σ(y<sub>i</sub> − ŷ<sub>i</sub>)²,&nbsp;&nbsp; R² = 1 − SS<sub>res</sub>/SS<sub>tot</sub>.</span>
+Because the normal equations say the residuals e<sub>i</sub> = y<sub>i</sub> − ŷ<sub>i</sub> are orthogonal to 1, x and x²
+(Σe = Σxe = Σx²e = 0), they are also orthogonal to ŷ, so the cross term vanishes and
+SS<sub>tot</sub> = SS<sub>reg</sub> + SS<sub>res</sub>. Hence R² = SS<sub>reg</sub>/SS<sub>tot</sub> lies in [0,1] and is
+"the fraction of the variance of y explained by the model" — exactly as in the linear case.</p>
+
+<div class="box">
+<p><b>Linear case: R² = r².</b> For the line, b = S<sub>xy</sub>/S<sub>xx</sub> and ŷ − ȳ = b(x − x̄), so
+<span class="eq">SS<sub>reg</sub> = b²S<sub>xx</sub> = S<sub>xy</sub>²/S<sub>xx</sub> &nbsp;⇒&nbsp; R² = S<sub>xy</sub>² / (S<sub>xx</sub>S<sub>yy</sub>) = r<sub>xy</sub>² ,</span>
+where r<sub>xy</sub> is the Pearson correlation between x and y. ∎</p>
+</div>
+
+<div class="box">
+<p><b>Parabola: what changes.</b></p>
+<ol>
+<li><b>R² is no longer r<sub>xy</sub>².</b> Pearson's r only measures <i>linear</i> association between x and y. The
+parabola can explain curvature, so its R² can be large even when r<sub>xy</sub> ≈ 0. Try the preset
+"symmetric U": y ≈ x² on a symmetric interval gives r<sub>xy</sub> ≈ 0 but R² close to 1.</li>
+
+<li><b>R²<sub>parab</sub> ≥ R²<sub>line</sub> = r<sub>xy</sub>² always.</b> The line is the special case c = 0 of the parabola, so
+the minimum of SS<sub>res</sub> over (a,b,c) can only be smaller than or equal to the minimum over (a,b) with c = 0.
+Same SS<sub>tot</sub> ⇒ larger (or equal) R². This also means R² will go up a little even if the true model is a
+line, just because we added a parameter. That is why the <b>adjusted R²</b>
+<span class="eq">R̄² = 1 − (1 − R²)(n − 1)/(n − p − 1)</span>
+(p = 1 for the line, p = 2 for the parabola) is the fairer way to compare the two fits.</li>
+
+<li><b>R² is still a squared correlation — but with ŷ, not with x.</b> Since Σe·ŷ = 0 and Σe = 0, we have
+cov(y, ŷ) = cov(ŷ + e, ŷ) = var(ŷ), so
+<span class="eq">corr(y, ŷ)² = var(ŷ)² / (var(y)·var(ŷ)) = var(ŷ)/var(y) = R² .</span>
+So R² of the parabola is the square of the <i>multiple</i> correlation coefficient. For the line, ŷ is a linear
+function of x, so corr(y,ŷ)² = corr(y,x)² and we are back to r<sub>xy</sub>².</li>
+</ol>
+</div>
+
+<div class="box">
+<p><b>When does R²<sub>parab</sub> = r<sub>xy</sub>²?</b> From point 2, equality holds exactly when the best parabola
+has <b>ĉ = 0</b>, i.e. it is the best line itself. Starting from the line's residuals e<sup>lin</sup>, the quadratic term
+can reduce SS<sub>res</sub> only if x² carries information that is not already in (1, x). Precisely:
+<span class="eq">R²<sub>parab</sub> = r<sub>xy</sub>² &nbsp;⇔&nbsp; ĉ = 0 &nbsp;⇔&nbsp; Σ<sub>i</sub> e<sub>i</sub><sup>lin</sup> x<sub>i</sub>² = 0 ,</span>
+i.e. the residuals of the straight-line fit are uncorrelated with x². (Proof: the line's coefficients
+already satisfy the first two normal equations; they satisfy the third one, with c = 0, iff Σx²e<sup>lin</sup> = 0.)
+Typical situations:</p>
+<ul>
+  <li>the points lie exactly on a line (then e<sup>lin</sup> = 0) — R² = r² = 1;</li>
+  <li>the data are really linear plus noise: then ĉ is only approximately 0 and the two values are close but
+     R²<sub>parab</sub> is slightly larger (preset "truly linear");</li>
+  <li>a special design, e.g. x values symmetric around their mean with residuals that are symmetric too — x² is
+     then uncorrelated with x, and the gain is only the (small) correlation of e<sup>lin</sup> with x².</li>
+</ul>
+<p>In general, with real curvature in the data (γ ≠ 0), R²<sub>parab</sub> is strictly larger than r<sub>xy</sub>², and the gap
+measures how much of the variance is explained by the curvature alone.</p>
+</div>
+
+<p class="small">The table above shows ĉ, Σe<sup>lin</sup>x² (as a correlation) and the difference R²<sub>parab</sub> − r²,
+so you can check the statements on each data set.</p>
+
+</main>
+
+<script>
+// Homework scripts: Poisson process simulation + parabolic regression
+// plain JS, no libraries
+
+var GOLD = "#b8860b";
+var BLUE = "#5fd4ff";
+var AXIS = "#777";
+
+function $(id) { return document.getElementById(id); }
+function num(id) { return parseFloat($(id).value); }
+
+// ---------- small math helpers ----------
+
+function expRand(lam) {
+  return -Math.log(1 - Math.random()) / lam;
+}
+
+function normRand() { // Box-Muller
+  var u = 1 - Math.random(), v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+function logFact(n) {
+  var s = 0;
+  for (var i = 2; i <= n; i++) s += Math.log(i);
+  return s;
+}
+
+function poissonPmf(j, mu) {
+  return Math.exp(-mu + j * Math.log(mu) - logFact(j));
+}
+
+function erlangPdf(t, k, lam) {
+  if (t <= 0) return 0;
+  return Math.exp(k * Math.log(lam) + (k - 1) * Math.log(t) - lam * t - logFact(k - 1));
+}
+
+function erlangCdf(t, k, lam) {
+  if (t <= 0) return 0;
+  var s = 0;
+  for (var j = 0; j < k; j++) s += poissonPmf(j, lam * t);
+  return 1 - s;
+}
+
+function mean(a) {
+  var s = 0;
+  for (var i = 0; i < a.length; i++) s += a[i];
+  return s / a.length;
+}
+
+function variance(a) {
+  var m = mean(a), s = 0;
+  for (var i = 0; i < a.length; i++) s += (a[i] - m) * (a[i] - m);
+  return s / (a.length - 1);
+}
+
+// Kolmogorov-Smirnov distance between sample and a continuous cdf
+function ksDist(data, cdf) {
+  var x = data.slice().sort(function (a, b) { return a - b; });
+  var n = x.length, D = 0;
+  for (var i = 0; i < n; i++) {
+    var F = cdf(x[i]);
+    D = Math.max(D, Math.abs((i + 1) / n - F), Math.abs(F - i / n));
+  }
+  return D;
+}
+
+function fmt(x, d) {
+  if (d === undefined) d = 4;
+  return isFinite(x) ? x.toFixed(d) : "–";
+}
+
+// ---------- drawing ----------
+
+function clear(ctx, c) {
+  ctx.fillStyle = "#0b0b0b";
+  ctx.fillRect(0, 0, c.width, c.height);
+}
+
+function drawAxes(ctx, c, pad, xmin, xmax, ymin, ymax, nTicksX) {
+  ctx.strokeStyle = AXIS;
+  ctx.fillStyle = "#aaa";
+  ctx.lineWidth = 1;
+  ctx.font = "12px Consolas, monospace";
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t);
+  ctx.lineTo(pad.l, c.height - pad.b);
+  ctx.lineTo(c.width - pad.r, c.height - pad.b);
+  ctx.stroke();
+  nTicksX = nTicksX || 8;
+  for (var i = 0; i <= nTicksX; i++) {
+    var v = xmin + (xmax - xmin) * i / nTicksX;
+    var px = pad.l + (c.width - pad.l - pad.r) * i / nTicksX;
+    ctx.fillText(+v.toFixed(2), px - 10, c.height - pad.b + 16);
+  }
+  for (var j = 0; j <= 4; j++) {
+    var w = ymin + (ymax - ymin) * j / 4;
+    var py = c.height - pad.b - (c.height - pad.t - pad.b) * j / 4;
+    ctx.fillText(+w.toFixed(2), 4, py + 4);
+  }
+}
+
+// histogram (density scale) + theoretical pdf curve
+function drawHist(canvasId, data, pdf, xmax, nbins) {
+  var c = $(canvasId), ctx = c.getContext("2d");
+  var pad = { l: 50, r: 15, t: 15, b: 28 };
+  clear(ctx, c);
+  var w = xmax / nbins;
+  var counts = new Array(nbins).fill(0);
+  for (var i = 0; i < data.length; i++) {
+    var b = Math.floor(data[i] / w);
+    if (b >= 0 && b < nbins) counts[b]++;
+  }
+  var dens = counts.map(function (k) { return k / (data.length * w); });
+  var ymax = 0;
+  for (i = 0; i < nbins; i++) ymax = Math.max(ymax, dens[i]);
+  for (i = 0; i <= 200; i++) ymax = Math.max(ymax, pdf(xmax * i / 200));
+  ymax *= 1.1;
+
+  var W = c.width - pad.l - pad.r, H = c.height - pad.t - pad.b;
+  function X(x) { return pad.l + x / xmax * W; }
+  function Y(y) { return c.height - pad.b - y / ymax * H; }
+
+  ctx.fillStyle = GOLD;
+  for (i = 0; i < nbins; i++) {
+    ctx.fillRect(X(i * w) + 1, Y(dens[i]), X(w) - X(0) - 2, Y(0) - Y(dens[i]));
+  }
+  ctx.strokeStyle = BLUE;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (i = 0; i <= 300; i++) {
+    var x = xmax * i / 300;
+    if (i === 0) ctx.moveTo(X(x), Y(pdf(x))); else ctx.lineTo(X(x), Y(pdf(x)));
+  }
+  ctx.stroke();
+  drawAxes(ctx, c, pad, 0, xmax, 0, ymax);
+}
+
+function drawCounts(canvasId, counts, mu) {
+  var c = $(canvasId), ctx = c.getContext("2d");
+  var pad = { l: 50, r: 15, t: 15, b: 28 };
+  clear(ctx, c);
+  var total = counts.reduce(function (a, b) { return a + b; }, 0);
+  var jmax = Math.max(counts.length - 1, Math.ceil(mu + 4 * Math.sqrt(mu)));
+  var ymax = 0;
+  for (var j = 0; j <= jmax; j++) {
+    ymax = Math.max(ymax, (counts[j] || 0) / total, poissonPmf(j, mu));
+  }
+  ymax *= 1.15;
+  var W = c.width - pad.l - pad.r, H = c.height - pad.t - pad.b;
+  var bw = W / (jmax + 1);
+  function Y(y) { return c.height - pad.b - y / ymax * H; }
+
+  ctx.font = "11px Consolas, monospace";
+  for (j = 0; j <= jmax; j++) {
+    var f = (counts[j] || 0) / total;
+    var x0 = pad.l + j * bw;
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(x0 + 2, Y(f), bw - 4, Y(0) - Y(f));
+    ctx.fillStyle = BLUE;
+    ctx.beginPath();
+    ctx.arc(x0 + bw / 2, Y(poissonPmf(j, mu)), 4, 0, 2 * Math.PI);
+    ctx.fill();
+    if (jmax < 40 || j % 2 === 0) {
+      ctx.fillStyle = "#aaa";
+      ctx.fillText(j, x0 + bw / 2 - 4, c.height - pad.b + 14);
+    }
+  }
+  ctx.strokeStyle = AXIS;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t);
+  ctx.lineTo(pad.l, c.height - pad.b);
+  ctx.lineTo(c.width - pad.r, c.height - pad.b);
+  ctx.stroke();
+  ctx.fillStyle = "#aaa";
+  for (var k = 0; k <= 4; k++) {
+    var v = ymax * k / 4;
+    ctx.fillText(v.toFixed(3), 4, Y(v) + 4);
+  }
+}
+
+function drawPath(canvasId, arrivals, T) {
+  var c = $(canvasId), ctx = c.getContext("2d");
+  var pad = { l: 50, r: 15, t: 15, b: 28 };
+  clear(ctx, c);
+  var nmax = Math.max(arrivals.length, 1);
+  var W = c.width - pad.l - pad.r, H = c.height - pad.t - pad.b;
+  function X(x) { return pad.l + x / T * W; }
+  function Y(y) { return c.height - pad.b - y / (nmax * 1.1) * H; }
+
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(X(0), Y(0));
+  var level = 0;
+  for (var i = 0; i < arrivals.length; i++) {
+    ctx.lineTo(X(arrivals[i]), Y(level));
+    level++;
+    ctx.lineTo(X(arrivals[i]), Y(level));
+  }
+  ctx.lineTo(X(T), Y(level));
+  ctx.stroke();
+
+  // arrival marks on the time axis
+  ctx.fillStyle = BLUE;
+  for (i = 0; i < arrivals.length; i++) {
+    ctx.fillRect(X(arrivals[i]) - 1, Y(0) - 6, 2, 6);
+  }
+  drawAxes(ctx, c, pad, 0, T, 0, nmax * 1.1, 10);
+  ctx.fillStyle = "#aaa";
+  ctx.fillText("N(t)", pad.l + 6, pad.t + 10);
+}
+
+// ================= EXERCISE 1 =================
+
+function runPoisson() {
+  var lam = num("lam"), T = num("horizon"), k = Math.max(1, Math.round(num("kArr")));
+  var runs = Math.max(100, Math.round(num("runs")));
+  if (!(lam > 0) || !(T > 0)) { alert("λ and T must be positive"); return; }
+
+  var inter = [], Sk = [], NT = [], firstPath = null;
+
+  for (var r = 0; r < runs; r++) {
+    var t = 0, n = 0, path = [];
+    // keep going until we have k arrivals AND we passed T
+    while (n < k || t <= T) {
+      var gap = expRand(lam);
+      t += gap;
+      n++;
+      if (n <= k) inter.push(gap);
+      if (n === k) Sk.push(t);
+      if (t <= T) path.push(t);
+    }
+    NT.push(path.length);
+    if (r === 0) firstPath = path;
+  }
+
+  drawPath("cPath", firstPath, T);
+
+  var xmaxI = 6 / lam;
+  drawHist("cInter", inter, function (x) { return lam * Math.exp(-lam * x); }, xmaxI, 40);
+
+  var xmaxS = (k + 5 * Math.sqrt(k)) / lam;
+  drawHist("cArr", Sk, function (x) { return erlangPdf(x, k, lam); }, xmaxS, 45);
+
+  var counts = [];
+  for (var i = 0; i < NT.length; i++) counts[NT[i]] = (counts[NT[i]] || 0) + 1;
+  for (i = 0; i < counts.length; i++) counts[i] = counts[i] || 0;
+  drawCounts("cCount", counts, lam * T);
+
+  var Dint = ksDist(inter, function (x) { return 1 - Math.exp(-lam * x); });
+  var DSk = ksDist(Sk, function (x) { return erlangCdf(x, k, lam); });
+
+  var html = "<table><tr><th>quantity</th><th>sample mean</th><th>theory</th>" +
+    "<th>sample variance</th><th>theory</th><th>KS distance D</th><th>5% critical</th></tr>";
+  html += "<tr><td>interarrival T<sub>i</sub> (m = " + inter.length + ")</td><td>" + fmt(mean(inter)) +
+    "</td><td>" + fmt(1 / lam) + "</td><td>" + fmt(variance(inter)) + "</td><td>" + fmt(1 / (lam * lam)) +
+    "</td><td>" + fmt(Dint) + "</td><td>" + fmt(1.36 / Math.sqrt(inter.length)) + "</td></tr>";
+  html += "<tr><td>arrival time S<sub>" + k + "</sub> (m = " + Sk.length + ")</td><td>" + fmt(mean(Sk)) +
+    "</td><td>" + fmt(k / lam) + "</td><td>" + fmt(variance(Sk)) + "</td><td>" + fmt(k / (lam * lam)) +
+    "</td><td>" + fmt(DSk) + "</td><td>" + fmt(1.36 / Math.sqrt(Sk.length)) + "</td></tr>";
+  html += "<tr><td>count N(" + T + ")</td><td>" + fmt(mean(NT)) + "</td><td>" + fmt(lam * T) +
+    "</td><td>" + fmt(variance(NT)) + "</td><td>" + fmt(lam * T) + "</td><td>–</td><td>–</td></tr>";
+  html += "</table>";
+  $("ex1Table").innerHTML = html;
+}
+
+// ================= EXERCISE 2 =================
+
+// solve A x = b with Gaussian elimination + partial pivoting
+function solve(A, b) {
+  var n = b.length, M = A.map(function (row, i) { return row.concat([b[i]]); });
+  for (var col = 0; col < n; col++) {
+    var piv = col;
+    for (var r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+    var tmp = M[col]; M[col] = M[piv]; M[piv] = tmp;
+    if (Math.abs(M[col][col]) < 1e-12) return null;
+    for (r = col + 1; r < n; r++) {
+      var f = M[r][col] / M[col][col];
+      for (var cc = col; cc <= n; cc++) M[r][cc] -= f * M[col][cc];
+    }
+  }
+  var x = new Array(n);
+  for (var i = n - 1; i >= 0; i--) {
+    var s = M[i][n];
+    for (var j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+    x[i] = s / M[i][i];
+  }
+  return x;
+}
+
+// least squares polynomial of given degree, via normal equations
+function polyfit(xs, ys, deg) {
+  var m = deg + 1, A = [], b = [];
+  for (var i = 0; i < m; i++) {
+    A.push([]);
+    for (var j = 0; j < m; j++) {
+      var s = 0;
+      for (var k = 0; k < xs.length; k++) s += Math.pow(xs[k], i + j);
+      A[i].push(s);
+    }
+    var t = 0;
+    for (k = 0; k < xs.length; k++) t += Math.pow(xs[k], i) * ys[k];
+    b.push(t);
+  }
+  return solve(A, b);
+}
+
+function polyval(coef, x) {
+  var s = 0;
+  for (var i = coef.length - 1; i >= 0; i--) s = s * x + coef[i];
+  return s;
+}
+
+function pearson(a, b) {
+  var ma = mean(a), mb = mean(b), sab = 0, saa = 0, sbb = 0;
+  for (var i = 0; i < a.length; i++) {
+    sab += (a[i] - ma) * (b[i] - mb);
+    saa += (a[i] - ma) * (a[i] - ma);
+    sbb += (b[i] - mb) * (b[i] - mb);
+  }
+  return sab / Math.sqrt(saa * sbb);
+}
+
+function fitStats(xs, ys, coef, p) {
+  var n = xs.length, my = mean(ys), sst = 0, ssr = 0, yhat = [], res = [];
+  for (var i = 0; i < n; i++) {
+    var f = polyval(coef, xs[i]);
+    yhat.push(f);
+    res.push(ys[i] - f);
+    sst += (ys[i] - my) * (ys[i] - my);
+    ssr += (ys[i] - f) * (ys[i] - f);
+  }
+  var R2 = 1 - ssr / sst;
+  return {
+    R2: R2,
+    adj: 1 - (1 - R2) * (n - 1) / (n - p - 1),
+    corrYhat2: Math.pow(pearson(ys, yhat), 2),
+    sst: sst, ssr: ssr, res: res
+  };
+}
+
+function generateData() {
+  var a = num("ga"), b = num("gb"), cc = num("gc"), s = num("gs");
+  var x0 = num("gx0"), x1 = num("gx1"), n = Math.max(4, Math.round(num("gn")));
+  var lines = [];
+  for (var i = 0; i < n; i++) {
+    var x = x0 + (x1 - x0) * Math.random();
+    var y = a + b * x + cc * x * x + s * normRand();
+    lines.push(x.toFixed(3) + ", " + y.toFixed(3));
+  }
+  $("data").value = lines.join("\n");
+  fitRegression();
+}
+
+function readData() {
+  var xs = [], ys = [];
+  var lines = $("data").value.split("\n");
+  for (var i = 0; i < lines.length; i++) {
+    var parts = lines[i].trim().split(/[\s,;]+/);
+    if (parts.length < 2) continue;
+    var x = parseFloat(parts[0]), y = parseFloat(parts[1]);
+    if (isFinite(x) && isFinite(y)) { xs.push(x); ys.push(y); }
+  }
+  return { xs: xs, ys: ys };
+}
+
+function fitRegression() {
+  var d = readData(), xs = d.xs, ys = d.ys, n = xs.length;
+  if (n < 4) { $("ex2Table").innerHTML = "<p>Need at least 4 points.</p>"; return; }
+
+  var lin = polyfit(xs, ys, 1), par = polyfit(xs, ys, 2);
+  if (!lin || !par) { $("ex2Table").innerHTML = "<p>The x values are degenerate (need at least 3 distinct x).</p>"; return; }
+
+  var sL = fitStats(xs, ys, lin, 1), sP = fitStats(xs, ys, par, 2);
+  var r = pearson(xs, ys);
+  var x2 = xs.map(function (x) { return x * x; });
+  var corrResX2 = pearson(sL.res, x2);
+
+  drawRegression(xs, ys, lin, par);
+
+  var h = "<table><tr><th></th><th>straight line</th><th>parabola</th></tr>";
+  function sg(v) { return (v < 0 ? " − " : " + ") + fmt(Math.abs(v), 3); }
+  h += "<tr><td>fitted model</td><td>ŷ = " + fmt(lin[0], 3) + sg(lin[1]) + "x</td><td>ŷ = " +
+    fmt(par[0], 3) + sg(par[1]) + "x" + sg(par[2]) + "x²</td></tr>";
+  h += "<tr><td>SS<sub>res</sub></td><td>" + fmt(sL.ssr, 3) + "</td><td>" + fmt(sP.ssr, 3) + "</td></tr>";
+  h += "<tr><td>SS<sub>tot</sub></td><td colspan=2 style='text-align:center'>" + fmt(sL.sst, 3) + "</td></tr>";
+  h += "<tr><td>R²</td><td>" + fmt(sL.R2) + "</td><td>" + fmt(sP.R2) + "</td></tr>";
+  h += "<tr><td>adjusted R²</td><td>" + fmt(sL.adj) + "</td><td>" + fmt(sP.adj) + "</td></tr>";
+  h += "<tr><td>corr(y, ŷ)²</td><td>" + fmt(sL.corrYhat2) + "</td><td>" + fmt(sP.corrYhat2) + "</td></tr>";
+  h += "<tr><td>Pearson r<sub>xy</sub> , r<sub>xy</sub>²</td><td colspan=2 style='text-align:center'>r = " +
+    fmt(r) + " , r² = " + fmt(r * r) + "</td></tr>";
+  h += "<tr><td>R²<sub>parab</sub> − r<sub>xy</sub>²</td><td colspan=2 style='text-align:center'>" + fmt(sP.R2 - r * r) + "</td></tr>";
+  h += "<tr><td>corr(e<sup>lin</sup>, x²)</td><td colspan=2 style='text-align:center'>" + fmt(corrResX2) +
+    " &nbsp;(zero ⇔ ĉ = 0 ⇔ R²<sub>parab</sub> = r²)</td></tr>";
+  h += "</table>";
+
+  // short automatic comment
+  var gap = sP.R2 - r * r, msg;
+  if (Math.abs(gap) < 1e-6) msg = "Here ĉ ≈ 0, so the parabola collapses to the line and R² equals r².";
+  else if (Math.abs(r) < 0.2 && sP.R2 > 0.5) msg = "Pearson r is almost zero (no linear trend) but the parabola explains most of the variance — the relation is non-linear.";
+  else if (gap < 0.02) msg = "The two R² are very close: the quadratic term adds almost nothing. Look at the adjusted R² to decide which model to keep.";
+  else msg = "The parabola explains " + fmt(100 * gap, 1) + " percentage points more variance than the line; this part comes from the curvature.";
+  h += "<p><i>" + msg + "</i></p>";
+  $("ex2Table").innerHTML = h;
+}
+
+function drawRegression(xs, ys, lin, par) {
+  var c = $("cReg"), ctx = c.getContext("2d");
+  var pad = { l: 50, r: 15, t: 15, b: 28 };
+  clear(ctx, c);
+  var xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs);
+  var ymin = Math.min.apply(null, ys), ymax = Math.max.apply(null, ys);
+  var dx = (xmax - xmin) * 0.05 || 1, dy = (ymax - ymin) * 0.1 || 1;
+  xmin -= dx; xmax += dx; ymin -= dy; ymax += dy;
+  var W = c.width - pad.l - pad.r, H = c.height - pad.t - pad.b;
+  function X(x) { return pad.l + (x - xmin) / (xmax - xmin) * W; }
+  function Y(y) { return c.height - pad.b - (y - ymin) / (ymax - ymin) * H; }
+
+  function curve(coef, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var i = 0; i <= 200; i++) {
+      var x = xmin + (xmax - xmin) * i / 200;
+      var y = Math.max(ymin - 10 * dy, Math.min(ymax + 10 * dy, polyval(coef, x)));
+      if (i === 0) ctx.moveTo(X(x), Y(y)); else ctx.lineTo(X(x), Y(y));
+    }
+    ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(pad.l, pad.t, W, H);
+  ctx.clip();
+  curve(lin, BLUE);
+  curve(par, "#e8b923");
+  ctx.fillStyle = "#ddd";
+  for (var i = 0; i < xs.length; i++) {
+    ctx.beginPath();
+    ctx.arc(X(xs[i]), Y(ys[i]), 3, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.restore();
+  drawAxes(ctx, c, pad, xmin, xmax, ymin, ymax, 10);
+}
+
+function setGen(a, b, c, s, x0, x1) {
+  $("ga").value = a; $("gb").value = b; $("gc").value = c; $("gs").value = s;
+  $("gx0").value = x0; $("gx1").value = x1;
+  generateData();
+}
+
+// ---------- wiring ----------
+
+$("btnSim").onclick = runPoisson;
+$("btnGen").onclick = generateData;
+$("btnFit").onclick = fitRegression;
+$("preLin").onclick = function () { setGen(1, 2, 0, 2, -3, 5); };
+$("preU").onclick = function () { setGen(0, 0, 1, 0.8, -3, 3); };
+$("preSym").onclick = function () { setGen(2, 1.5, 0, 1, -4, 4); };
+
+runPoisson();
+generateData();
+
+</script>
+</body>
+</html>
